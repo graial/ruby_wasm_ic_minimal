@@ -20,19 +20,25 @@ formats and reads HTTP dates, which need nothing from `Date`; `Time.parse`,
 
 ## Only in a `minimal` canister
 
-**Do not put this gem in a Gemfile.** Each file shadows a real library by its
-name, and `date.rb` is a stub. So every file refuses to load anywhere but a
-`minimal` canister, raising `LoadError`. A `minimal` canister is one where the
-builder's wrapper gem has defined `IC::DATA_DIR` and the core registered no
-alias for any encoding: `Encoding.name_list` is `Encoding.list`'s names, once
-the pseudo-names `locale`, `external`, `filesystem` and `internal` are left
-out. Observed on PocketIC with the 0.6.0 Base Module (28 October 2026): twelve
-encodings, the core's built-in table, and no alias, which is why
-`# encoding: binary` traps there. The pseudo-names appear when
-`Encoding.default_external` or `default_internal` is set, by the Application
-or (from ruby_wasm_builder's 0.9.0) by the Base Module at boot, and they are
-not aliases. MRI and the `full` Build register real aliases (`BINARY`,
-`ASCII`, ...), so it refuses there too: carry none of it on `full`.
+**Do not put this gem in a Gemfile on `full`.** Each file shadows a real
+library by its name, and `date.rb` is a stub. So the gem refuses to load,
+raising `LoadError`, unless both hold:
+
+1. it is a canister: the builder's wrapper gem has defined `IC::DATA_DIR`;
+2. none of `stringio`, `strscan` and `date` is linked. Before defining
+   anything the gem tries `require` on each, with its own stand-ins left off
+   `$LOAD_PATH`. If any loads, it refuses and names it. One real and two
+   missing is a refusal too: a real extension is never mixed with stand-ins
+   for its neighbours.
+
+**On `full`, remove this gem** (from your Gemfile): all three are real there,
+and the error says so. On `minimal` all three raise `LoadError` and the gem
+loads. Supported: ruby_wasm_builder 0.7.0 through 0.13.0's `minimal`. (0.1.4
+and earlier counted encoding aliases instead, and refuse on 0.13.0's
+`minimal`, which links the encoding database.)
+
+The Encoding constants are defined only where missing: before 0.13.0, the
+Encoding constants; from 0.13.0 `minimal` has them and they are untouched.
 
 ## Carrying it
 
@@ -65,6 +71,9 @@ MRI with plain Ruby. More comprehensive testing is done on this gem's primary co
 
 ## Changes
 
+- **0.1.5:** the guard asks whether `date`, `stringio` and `strscan` are
+  linked, not how the encoding table looks; 0.1.4 refuses on builder
+  0.13.0's `minimal`. Refuses on `full` with the fix. **Use 0.1.5 or later.**
 - **0.1.4:** the guard leaves the pseudo-names `locale`, `external`,
   `filesystem` and `internal` out of its count. 0.1.3 counted them, so it
   refused a canister where `Encoding.default_external` had been set before
