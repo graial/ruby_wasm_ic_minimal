@@ -65,8 +65,25 @@ in a `minimal` canister. After it, Rack's own `require "strscan"` and `time`'s
 
 ## Development
 
-`ruby test/guard_test.rb` runs this repository's own tests of the guard, on
-MRI with plain Ruby. More comprehensive testing is done on this gem's primary consumer:
+Each test runs on MRI with plain Ruby, in fresh Rubies of its own:
+
+```bash
+ruby test/guard_test.rb      # the guard's rule
+ruby test/standins_test.rb   # each stand-in against this Ruby's own StringIO and StringScanner
+ruby test/rack_test.rb       # Rack reading a request on the stand-ins (needs `gem install rack -v '~> 3.1'`)
+```
+
+`standins_test.rb` runs the same calls once on the C extension and once on
+the stand-in, and wants the same answers: Rack's and Roda's calls and the
+common API above. CI (`.github/workflows/test.yml`) runs all three on Ruby
+3.3, which the Base Modules carry today, and on 4.0, which ruby_wasm_builder
+plans to carry alongside it from 0.18.0. Both must pass. It also runs them on
+`head` (ruby/ruby's master), weekly as well as on each push, where a failure
+is reported but fails nothing. These say whether a stand-in still matches a
+Ruby's API; whether a `minimal` canister on that Ruby still lacks `stringio`,
+`strscan` and `date` only a canister can say.
+
+More comprehensive testing is done on this gem's primary consumer:
 [ruby_wasm_builder](https://gitlab.com/phrug/ruby_wasm_builder) (in `spec/gems/`): the guard on MRI
 
 ## Changes
